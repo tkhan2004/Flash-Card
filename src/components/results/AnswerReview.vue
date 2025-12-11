@@ -217,7 +217,7 @@ const isCorrect = (questionIndex) => {
 
 .answer-review__explanation {
   padding: var(--spacing-3);
-  background-color: #dbeafe;
+  background-color: #fff9e6; /* Light yellow */
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);

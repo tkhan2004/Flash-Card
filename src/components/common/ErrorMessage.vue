@@ -64,15 +64,15 @@ const handleDismiss = () => {
 }
 
 .error-message--warning {
-  background-color: #fef3c7;
+  background-color: #fffbeb; /* Light yellow */
   border-color: var(--color-warning);
-  color: var(--color-warning);
+  color: #92400e; /* Dark yellow-brown */
 }
 
 .error-message--info {
-  background-color: #dbeafe;
+  background-color: #fff4e6; /* Light orange */
   border-color: var(--color-info);
-  color: var(--color-info);
+  color: #7c2d12; /* Dark orange-brown */
 }
 
 .error-message__icon {

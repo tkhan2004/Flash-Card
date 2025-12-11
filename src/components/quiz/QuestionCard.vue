@@ -154,14 +154,16 @@ const handleSelectAnswer = (index) => {
 }
 
 .question-card__option--correct {
-  background-color: var(--color-success-light);
-  border-color: var(--color-success);
+  background-color: #e8f0c8; /* Yellow-green nhạt */
+  border-color: #BBCB64;
+  border-width: 3px;
   animation: celebrate 0.4s ease-out;
 }
 
 .question-card__option--incorrect {
-  background-color: var(--color-error-light);
-  border-color: var(--color-error);
+  background-color: #ffd4d4; /* Đỏ nhạt */
+  border-color: #CF0F0F;
+  border-width: 3px;
   animation: shake 0.5s ease-in-out;
 }
 
@@ -182,14 +184,14 @@ const handleSelectAnswer = (index) => {
 }
 
 .question-card__option--correct .question-card__option-label {
-  background-color: var(--color-success);
-  border-color: var(--color-success);
+  background-color: #BBCB64; /* Yellow-green */
+  border-color: #BBCB64;
   color: white;
 }
 
 .question-card__option--incorrect .question-card__option-label {
-  background-color: var(--color-error);
-  border-color: var(--color-error);
+  background-color: #CF0F0F; /* Đỏ */
+  border-color: #CF0F0F;
   color: white;
 }
 
@@ -200,18 +202,29 @@ const handleSelectAnswer = (index) => {
   line-height: var(--line-height-relaxed);
 }
 
+/* Màu chữ đậm hơn cho đáp án đúng/sai để dễ đọc */
+.question-card__option--correct .question-card__option-text {
+  color: #065f46; /* Dark green for better contrast */
+  font-weight: var(--font-weight-semibold);
+}
+
+.question-card__option--incorrect .question-card__option-text {
+  color: #991b1b; /* Dark red for better contrast */
+  font-weight: var(--font-weight-semibold);
+}
+
 .question-card__option-icon {
   flex-shrink: 0;
-  font-size: var(--font-size-xl);
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
 }
 
 .question-card__option--correct .question-card__option-icon {
-  color: var(--color-success);
+  color: #065f46; /* Dark green */
 }
 
 .question-card__option--incorrect .question-card__option-icon {
-  color: var(--color-error);
+  color: #991b1b; /* Dark red */
 }
 
 .question-card__explanation {
@@ -233,7 +246,8 @@ const handleSelectAnswer = (index) => {
 .question-card__explanation p {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  color: #000000; /* Đen để dễ đọc */
+  font-weight: var(--font-weight-medium);
   line-height: var(--line-height-relaxed);
 }
 

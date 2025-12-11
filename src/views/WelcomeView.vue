@@ -9,9 +9,9 @@
             <path d="M32 16L38 28H26L32 16Z" fill="white" opacity="0.9"/>
             <rect x="20" y="32" width="24" height="16" rx="2" fill="white" opacity="0.9"/>
             <defs>
-              <linearGradient id="gradient" x1="0" y1="0" x2="64" y2="64">
-                <stop offset="0%" stop-color="#6366f1"/>
-                <stop offset="100%" stop-color="#8b5cf6"/>
+              <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#F79A19"/>
+                <stop offset="100%" stop-color="#FFE52A"/>
               </linearGradient>
             </defs>
           </svg>
@@ -113,7 +113,7 @@ const handleApiKeySubmit = async (apiKey, callback) => {
   align-items: center;
   justify-content: center;
   padding: var(--spacing-8) var(--spacing-4);
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #F79A19 0%, #FFE52A 100%);
   position: relative;
   overflow: hidden;
 }
@@ -175,7 +175,7 @@ const handleApiKeySubmit = async (apiKey, callback) => {
 }
 
 .welcome-view__feature {
-  background-color: rgba(255, 255, 255, 0.95);
+  background-color: rgba(155, 175, 6, 0.95);
   padding: var(--spacing-6);
   border-radius: var(--radius-xl);
   text-align: center;

@@ -5,7 +5,7 @@
       class="text-input__field"
       placeholder="Paste nội dung tài liệu của bạn vào đây...
 
-Ví dụ: Copy/paste từ file Word, PDF, hoặc bất kỳ văn bản nào có chứa câu hỏi trắc nghiệm hoặc nội dung cần tạo quiz."
+Ví dụ: Copy/paste từ file Word, PDF, hoặc bất kỳ văn bản nào có chứa câu hỏi trắc nghiệm hoặc nội dung cần tạo quiz. Lưu ý hãy thêm file có đáp án để tăng độ chính xác"
       @input="handleInput"
     ></textarea>
     

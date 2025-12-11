@@ -1,7 +1,7 @@
 // Gemini API Service - Gọi Google Gemini API để tạo quiz
 
 import { GoogleGenerativeAI } from '@google/generative-ai'
-import { buildQuizPrompt, parseQuizResponse } from './promptBuilder'
+import { buildQuizPrompt, parseQuizResponse, buildTOEICReadingPrompt, parseTOEICReadingResponse } from './promptBuilder'
 
 let genAI = null
 let model = null
@@ -125,5 +125,25 @@ export async function testApiKey(apiKey) {
     } catch (error) {
         console.error('API Key test failed:', error)
         return false
+    }
+}
+
+/**
+ * Generate TOEIC Reading quiz
+ */
+export async function generateTOEICQuiz(content, config = {}) {
+    if (!isGeminiInitialized()) {
+        throw new Error('Gemini chưa được khởi tạo. Vui lòng kiểm tra API Key.')
+    }
+
+    try {
+        const prompt = buildTOEICReadingPrompt(content, config)
+        const result = await model.generateContent(prompt)
+        const responseText = result.response.text()
+        const passages = parseTOEICReadingResponse(responseText)
+        return passages
+    } catch (error) {
+        console.error('Error generating TOEIC quiz:', error)
+        throw new Error(`Không thể tạo TOEIC quiz: ${error.message}`)
     }
 }

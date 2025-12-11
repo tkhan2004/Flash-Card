@@ -2,9 +2,12 @@
 
 import * as pdfjsLib from 'pdfjs-dist'
 
-// Configure PDF.js worker
-// Sử dụng CDN cho worker để tránh vấn đề build
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`
+// Configure PDF.js worker - sử dụng worker từ node_modules
+// Vite sẽ tự động copy file này vào dist
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    import.meta.url
+).href
 
 /**
  * Parse PDF file thành text

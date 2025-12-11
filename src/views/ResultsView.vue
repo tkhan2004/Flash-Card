@@ -48,7 +48,7 @@ const handleNewQuiz = () => {
 .results-view {
   min-height: 100vh;
   padding: var(--spacing-8) 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #F79A19 0%, #FFE52A 100%);
 }
 
 .results-view__actions {

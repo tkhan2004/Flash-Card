@@ -2,16 +2,16 @@
   <div class="score-summary">
     <div class="score-summary__icon">
       <svg v-if="scoreData.percentage >= 80" width="80" height="80" viewBox="0 0 80 80" fill="none">
-        <circle cx="40" cy="40" r="38" stroke="#10b981" stroke-width="4" fill="#d1fae5"/>
-        <path d="M25 40L35 50L55 30" stroke="#10b981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="40" cy="40" r="38" stroke="#BBCB64" stroke-width="4" fill="#e8f0c8"/>
+        <path d="M25 40L35 50L55 30" stroke="#BBCB64" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <svg v-else-if="scoreData.percentage >= 50" width="80" height="80" viewBox="0 0 80 80" fill="none">
-        <circle cx="40" cy="40" r="38" stroke="#f59e0b" stroke-width="4" fill="#fef3c7"/>
-        <path d="M40 25V45M40 55V57" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="40" cy="40" r="38" stroke="#FFE52A" stroke-width="4" fill="#fffbeb"/>
+        <path d="M40 25V45M40 55V57" stroke="#FFE52A" stroke-width="4" stroke-linecap="round"/>
       </svg>
       <svg v-else width="80" height="80" viewBox="0 0 80 80" fill="none">
-        <circle cx="40" cy="40" r="38" stroke="#ef4444" stroke-width="4" fill="#fee2e2"/>
-        <path d="M30 30L50 50M50 30L30 50" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="40" cy="40" r="38" stroke="#CF0F0F" stroke-width="4" fill="#ffd4d4"/>
+        <path d="M30 30L50 50M50 30L30 50" stroke="#CF0F0F" stroke-width="4" stroke-linecap="round"/>
       </svg>
     </div>
 

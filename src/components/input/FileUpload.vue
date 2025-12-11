@@ -1,7 +1,7 @@
 <template>
   <div
     class="file-upload"
-    :class="{ 'file-upload--dragover': isDragOver, 'file-upload--has-file': file }"
+    :class="{ 'file-upload--dragover': isDragOver, 'file-upload--has-file': files.length > 0 }"
     @drop.prevent="handleDrop"
     @dragover.prevent="isDragOver = true"
     @dragleave.prevent="isDragOver = false"
@@ -10,41 +10,48 @@
       ref="fileInput"
       type="file"
       accept=".pdf,.docx,.doc"
+      multiple
       class="file-upload__input"
       @change="handleFileSelect"
     />
 
-    <div v-if="!file" class="file-upload__placeholder" @click="openFilePicker">
+    <div v-if="files.length === 0" class="file-upload__placeholder" @click="openFilePicker">
       <svg class="file-upload__icon" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor">
         <path d="M24 16v16m-8-8h16" stroke-width="2" stroke-linecap="round"/>
         <rect x="8" y="8" width="32" height="32" rx="4" stroke-width="2"/>
       </svg>
       <p class="file-upload__text">
-        <strong>Kéo thả file vào đây</strong> hoặc click để chọn
+        <strong>Kéo thả file vào đây</strong> hoặc click để chọn (Có thể chọn nhiều file - VD: file câu hỏi + file đáp án)
       </p>
-      <p class="file-upload__hint">Hỗ trợ PDF, DOCX (tối đa 10MB)</p>
+      <p class="file-upload__hint">Hỗ trợ PDF, DOCX (tối đa 10MB/file, tối đa 3 files)</p>
     </div>
 
-    <div v-else class="file-upload__file">
-      <div class="file-upload__file-icon">
-        <svg v-if="file.type === 'application/pdf'" width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
-          <path d="M20 2H8a2 2 0 00-2 2v24a2 2 0 002 2h16a2 2 0 002-2V8l-6-6z"/>
-          <path d="M20 2v6h6" fill="white"/>
-        </svg>
-        <svg v-else width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
-          <path d="M20 2H8a2 2 0 00-2 2v24a2 2 0 002 2h16a2 2 0 002-2V8l-6-6z"/>
-          <path d="M20 2v6h6" fill="white"/>
-        </svg>
+    <div v-else class="file-upload__files">
+      <div
+        v-for="(file, index) in files"
+        :key="index"
+        class="file-upload__file"
+      >
+        <div class="file-upload__file-icon">
+          <svg v-if="file.type === 'application/pdf'" width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
+            <path d="M20 2H8a2 2 0 00-2 2v24a2 2 0 002 2h16a2 2 0 002-2V8l-6-6z"/>
+            <path d="M20 2v6h6" fill="white"/>
+          </svg>
+          <svg v-else width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
+            <path d="M20 2H8a2 2 0 00-2 2v24a2 2 0 002 2h16a2 2 0 002-2V8l-6-6z"/>
+            <path d="M20 2v6h6" fill="white"/>
+          </svg>
+        </div>
+        <div class="file-upload__file-info">
+          <p class="file-upload__file-name">{{ file.name }}</p>
+          <p class="file-upload__file-size">{{ formatFileSize(file.size) }}</p>
+        </div>
+        <button class="file-upload__remove" @click="removeFile(index)" type="button">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+          </svg>
+        </button>
       </div>
-      <div class="file-upload__file-info">
-        <p class="file-upload__file-name">{{ file.name }}</p>
-        <p class="file-upload__file-size">{{ formatFileSize(file.size) }}</p>
-      </div>
-      <button class="file-upload__remove" @click="removeFile" type="button">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-        </svg>
-      </button>
     </div>
 
     <ErrorMessage v-if="error" :message="error" type="error" dismissible @dismiss="error = ''" />
@@ -56,10 +63,10 @@ import { ref } from 'vue'
 import { validateFile } from '../../utils/validators'
 import ErrorMessage from '../common/ErrorMessage.vue'
 
-const emit = defineEmits(['file-selected'])
+const emit = defineEmits(['file-selected', 'files-selected'])
 
 const fileInput = ref(null)
-const file = ref(null)
+const files = ref([])
 const isDragOver = ref(false)
 const error = ref('')
 
@@ -68,40 +75,58 @@ const openFilePicker = () => {
 }
 
 const handleFileSelect = (event) => {
-  const selectedFile = event.target.files?.[0]
-  if (selectedFile) {
-    processFile(selectedFile)
+  const selectedFiles = Array.from(event.target.files || [])
+  if (selectedFiles.length > 0) {
+    processFiles(selectedFiles)
   }
 }
 
 const handleDrop = (event) => {
   isDragOver.value = false
-  const droppedFile = event.dataTransfer.files?.[0]
-  if (droppedFile) {
-    processFile(droppedFile)
+  const droppedFiles = Array.from(event.dataTransfer.files || [])
+  if (droppedFiles.length > 0) {
+    processFiles(droppedFiles)
   }
 }
 
-const processFile = (selectedFile) => {
+const processFiles = (selectedFiles) => {
   error.value = ''
   
-  const validation = validateFile(selectedFile)
-  if (!validation.valid) {
-    error.value = validation.error
+  // Giới hạn tối đa 3 files
+  if (selectedFiles.length > 3) {
+    error.value = 'Chỉ được chọn tối đa 3 files'
     return
   }
   
-  file.value = selectedFile
-  emit('file-selected', selectedFile)
+  // Validate từng file
+  const validFiles = []
+  for (const file of selectedFiles) {
+    const validation = validateFile(file)
+    if (!validation.valid) {
+      error.value = validation.error
+      return
+    }
+    validFiles.push(file)
+  }
+  
+  files.value = validFiles
+  emit('files-selected', validFiles)
+  // Backward compatibility - emit first file
+  emit('file-selected', validFiles[0])
 }
 
-const removeFile = () => {
-  file.value = null
+const removeFile = (index) => {
+  files.value.splice(index, 1)
   error.value = ''
-  if (fileInput.value) {
+  
+  if (files.value.length === 0 && fileInput.value) {
     fileInput.value.value = ''
+    emit('file-selected', null)
+    emit('files-selected', [])
+  } else {
+    emit('files-selected', files.value)
+    emit('file-selected', files.value[0])
   }
-  emit('file-selected', null)
 }
 
 const formatFileSize = (bytes) => {

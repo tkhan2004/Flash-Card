@@ -5,13 +5,33 @@ import { saveToStorage, loadFromStorage, removeFromStorage, STORAGE_KEYS } from 
 
 export const useQuizDataStore = defineStore('quizData', {
     state: () => ({
+        // Quiz mode: 'standard' or 'toeic-reading'
+        quizMode: 'standard',
+
+        // Standard mode data
         questions: [],
         currentQuestionIndex: 0,
         userAnswers: {}, // { questionIndex: selectedAnswerIndex }
+
+        // TOEIC Reading mode data
+        passages: [], // [{ passage: string, questions: [...] }]
+        currentPassageIndex: 0,
+        passageAnswers: {}, // { passageIndex: { questionIndex: answerIndex } }
+
         quizConfig: {
             numberOfQuestions: 10,
             numberOfQuizzes: 1,
-            customPrompt: ''
+            customPrompt: '',
+            mode: 'standard' // 'standard' or 'toeic-reading'
+        },
+        timerConfig: {
+            enabled: false,
+            totalMinutes: 0,
+            totalSeconds: 0,
+            remainingSeconds: 0,
+            startTime: null,
+            endTime: null,
+            isPaused: false
         },
         isCompleted: false,
         isLoading: false,
@@ -78,6 +98,33 @@ export const useQuizDataStore = defineStore('quizData', {
          */
         currentUserAnswer: (state) => {
             return state.userAnswers[state.currentQuestionIndex]
+        },
+
+        /**
+         * Kiểm tra timer có enabled không
+         */
+        isTimerEnabled: (state) => state.timerConfig.enabled,
+
+        /**
+         * Lấy % thời gian còn lại
+         */
+        timeRemainingPercent: (state) => {
+            if (!state.timerConfig.enabled || state.timerConfig.totalSeconds === 0) return 100
+            return Math.round((state.timerConfig.remainingSeconds / state.timerConfig.totalSeconds) * 100)
+        },
+
+        /**
+         * Lấy tổng thời gian đã dùng (giây)
+         */
+        timeSpent: (state) => {
+            if (!state.timerConfig.enabled) return 0
+            if (state.timerConfig.endTime) {
+                return Math.floor((state.timerConfig.endTime - state.timerConfig.startTime) / 1000)
+            }
+            if (state.timerConfig.startTime) {
+                return Math.floor((Date.now() - state.timerConfig.startTime) / 1000)
+            }
+            return 0
         }
     },
 
@@ -195,6 +242,7 @@ export const useQuizDataStore = defineStore('quizData', {
                 userAnswers: this.userAnswers,
                 isCompleted: this.isCompleted,
                 quizConfig: this.quizConfig,
+                timerConfig: this.timerConfig,
                 sourceContent: this.sourceContent,
                 timestamp: Date.now()
             }
@@ -213,6 +261,7 @@ export const useQuizDataStore = defineStore('quizData', {
                 this.userAnswers = savedProgress.userAnswers || {}
                 this.isCompleted = savedProgress.isCompleted || false
                 this.quizConfig = savedProgress.quizConfig || this.quizConfig
+                this.timerConfig = savedProgress.timerConfig || this.timerConfig
                 this.sourceContent = savedProgress.sourceContent || null
                 return true
             }
@@ -239,6 +288,78 @@ export const useQuizDataStore = defineStore('quizData', {
          */
         clearError() {
             this.error = null
+        },
+
+        /**
+         * Set timer config
+         */
+        setTimerConfig(config) {
+            this.timerConfig = {
+                ...this.timerConfig,
+                enabled: config.enabled || false,
+                totalMinutes: config.totalMinutes || 0,
+                totalSeconds: (config.totalMinutes || 0) * 60,
+                remainingSeconds: (config.totalMinutes || 0) * 60
+            }
+        },
+
+        /**
+         * Start timer
+         */
+        startTimer() {
+            if (!this.timerConfig.enabled) return
+
+            this.timerConfig.startTime = Date.now()
+            this.timerConfig.isPaused = false
+            this.saveProgress()
+        },
+
+        /**
+         * Update remaining time
+         */
+        updateRemainingTime(seconds) {
+            this.timerConfig.remainingSeconds = seconds
+            if (seconds <= 0) {
+                this.timerConfig.remainingSeconds = 0
+                this.stopTimer()
+            }
+            this.saveProgress()
+        },
+
+        /**
+         * Pause timer
+         */
+        pauseTimer() {
+            this.timerConfig.isPaused = true
+            this.saveProgress()
+        },
+
+        /**
+         * Resume timer
+         */
+        resumeTimer() {
+            this.timerConfig.isPaused = false
+            this.saveProgress()
+        },
+
+        /**
+         * Stop timer
+         */
+        stopTimer() {
+            this.timerConfig.endTime = Date.now()
+            this.timerConfig.isPaused = true
+            this.saveProgress()
+        },
+
+        /**
+         * Reset timer
+         */
+        resetTimer() {
+            this.timerConfig.remainingSeconds = this.timerConfig.totalSeconds
+            this.timerConfig.startTime = null
+            this.timerConfig.endTime = null
+            this.timerConfig.isPaused = false
+            this.saveProgress()
         }
     }
 })

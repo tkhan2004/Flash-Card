@@ -77,7 +77,8 @@ import { useUserSessionStore } from '../stores/userSession'
 import { useQuizDataStore } from '../stores/quizData'
 import { parsePDF } from '../services/pdfParser'
 import { parseDOCX } from '../services/docxParser'
-import { generateQuiz, initializeGemini } from '../services/geminiApi'
+import { generateQuiz, generateTOEICQuiz, initializeGemini } from '../services/geminiApi'
+import { buildTOEICReadingPrompt, parseTOEICReadingResponse } from '../services/promptBuilder'
 import FileUpload from '../components/input/FileUpload.vue'
 import TextInput from '../components/input/TextInput.vue'
 import QuizConfig from '../components/input/QuizConfig.vue'
@@ -157,15 +158,46 @@ const handleGenerate = async () => {
     quizDataStore.setSourceContent(content)
     quizDataStore.setQuizConfig(quizConfig.value)
 
-    // Generate quiz
-    const questions = await generateQuiz(content, quizConfig.value)
-
-    if (!questions || questions.length === 0) {
-      throw new Error('Không thể tạo câu hỏi từ nội dung này. Vui lòng thử lại.')
+    // Set timer config nếu enabled
+    if (quizConfig.value.timerEnabled) {
+      quizDataStore.setTimerConfig({
+        enabled: true,
+        totalMinutes: quizConfig.value.timerMinutes || 75
+      })
+    } else {
+      quizDataStore.setTimerConfig({ enabled: false, totalMinutes: 0 })
     }
 
-    // Lưu questions vào store
-    quizDataStore.setQuestions(questions)
+    // Check if TOEIC mode
+    if (quizConfig.value.toeicMode) {
+      // TOEIC Reading mode
+      quizDataStore.quizMode = 'toeic-reading'
+      
+      // Generate TOEIC quiz
+      const passages = await generateTOEICQuiz(content, quizConfig.value)
+      
+      if (!passages || passages.length === 0) {
+        throw new Error('Không thể tạo passages từ nội dung này. Vui lòng thử lại.')
+      }
+      
+      // Lưu passages vào store
+      quizDataStore.passages = passages
+      quizDataStore.currentPassageIndex = 0
+      quizDataStore.passageAnswers = {}
+    } else {
+      // Standard mode
+      quizDataStore.quizMode = 'standard'
+      
+      // Generate quiz
+      const questions = await generateQuiz(content, quizConfig.value)
+
+      if (!questions || questions.length === 0) {
+        throw new Error('Không thể tạo câu hỏi từ nội dung này. Vui lòng thử lại.')
+      }
+
+      // Lưu questions vào store
+      quizDataStore.setQuestions(questions)
+    }
 
     // Redirect to quiz
     router.push({ name: 'quiz' })

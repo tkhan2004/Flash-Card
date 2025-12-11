@@ -154,5 +154,98 @@ export const PROMPT_TEMPLATES = [
         name: 'Hỗn hợp độ khó',
         description: 'Kết hợp câu dễ, trung bình và khó',
         prompt: 'Tạo {n} câu hỏi với độ khó đa dạng: 30% dễ, 50% trung bình, 20% khó'
+    },
+    {
+        id: 'toeic-reading',
+        name: 'TOEIC Reading',
+        description: 'Format đề thi TOEIC Reading với passages',
+        prompt: 'Tạo đề thi TOEIC Reading với passages, mỗi passage có 3-4 câu hỏi'
     }
 ]
+
+/**
+ * Build TOEIC Reading prompt
+ */
+export function buildTOEICReadingPrompt(content, config = {}) {
+    const { numberOfQuestions = 100 } = config
+    const estimatedPassages = Math.ceil(numberOfQuestions / 4)
+
+    return `
+Bạn là chuyên gia tạo đề thi TOEIC Reading.
+Phân tích nội dung và tạo đề thi TOEIC Reading theo format chuẩn:
+
+**QUY TẮC:**
+1. Nhóm câu hỏi theo đoạn văn (passage)
+2. Mỗi passage có 3-4 câu hỏi
+3. Tổng cộng khoảng ${numberOfQuestions} câu hỏi (${estimatedPassages} passages)
+4. Câu hỏi theo dạng TOEIC: main idea, detail, inference, vocabulary, NOT/TRUE questions
+5. Đoạn văn có thể là: email, thông báo, bài báo, quảng cáo, v.v.
+
+**FORMAT JSON YÊU CẦU:**
+Trả về JSON với format sau (KHÔNG thêm markdown code block):
+{
+  "passages": [
+    {
+      "passage": "Đoạn văn gốc từ tài liệu (giữ nguyên hoặc tạo mới nếu cần)...",
+      "questions": [
+        {
+          "question": "What is the main purpose of this passage?",
+          "options": ["Option A", "Option B", "Option C", "Option D"],
+          "correctAnswer": 0,
+          "explanation": "Giải thích..."
+        }
+      ]
+    }
+  ]
+}
+
+**NỘI DUNG TÀI LIỆU:**
+${content}
+
+Hãy tạo đề thi TOEIC Reading hoàn chỉnh theo format trên.
+`
+}
+
+/**
+ * Parse TOEIC Reading response
+ */
+export function parseTOEICReadingResponse(response) {
+    try {
+        let cleanedResponse = response.trim()
+        cleanedResponse = cleanedResponse.replace(/^```json\s*/i, '')
+        cleanedResponse = cleanedResponse.replace(/^```\s*/i, '')
+        cleanedResponse = cleanedResponse.replace(/\s*```$/i, '')
+
+        const data = JSON.parse(cleanedResponse)
+
+        if (!data.passages || !Array.isArray(data.passages)) {
+            throw new Error('Response không có passages array')
+        }
+
+        // Validate passages
+        data.passages.forEach((passage, pIndex) => {
+            if (!passage.passage || typeof passage.passage !== 'string') {
+                throw new Error(`Passage ${pIndex + 1}: thiếu nội dung passage`)
+            }
+
+            if (!Array.isArray(passage.questions) || passage.questions.length === 0) {
+                throw new Error(`Passage ${pIndex + 1}: thiếu questions`)
+            }
+
+            // Validate questions
+            passage.questions.forEach((q, qIndex) => {
+                if (!q.question || !Array.isArray(q.options) || q.options.length !== 4) {
+                    throw new Error(`Passage ${pIndex + 1}, Question ${qIndex + 1}: format không hợp lệ`)
+                }
+                if (typeof q.correctAnswer !== 'number' || q.correctAnswer < 0 || q.correctAnswer > 3) {
+                    throw new Error(`Passage ${pIndex + 1}, Question ${qIndex + 1}: correctAnswer không hợp lệ`)
+                }
+            })
+        })
+
+        return data.passages
+    } catch (error) {
+        console.error('Error parsing TOEIC response:', error)
+        throw new Error(`Không thể parse TOEIC response: ${error.message}`)
+    }
+}

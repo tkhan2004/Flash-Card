@@ -1,17 +1,32 @@
 <template>
   <div class="quiz-view">
     <div class="container">
-      <!-- Header with Progress -->
+      <!-- Header with Progress and Timer -->
       <div class="quiz-view__header">
         <QuizProgress
           :current-question="quizDataStore.currentQuestionIndex + 1"
           :total-questions="quizDataStore.totalQuestions"
         />
+        <QuizTimer
+          v-if="quizDataStore.isTimerEnabled"
+          @timeout="handleTimeout"
+          @warning="handleWarning"
+        />
       </div>
 
-      <!-- Question Card -->
+      <!-- TOEIC Mode: Passage View -->
+      <PassageView
+        v-if="quizDataStore.quizMode === 'toeic-reading' && currentPassage"
+        :passage="currentPassage"
+        :passage-index="quizDataStore.currentPassageIndex"
+        :passage-number="quizDataStore.currentPassageIndex + 1"
+        :user-answers="currentPassageAnswers"
+        @answer-selected="handlePassageAnswer"
+      />
+
+      <!-- Standard Mode: Question Card -->
       <QuestionCard
-        v-if="quizDataStore.currentQuestion"
+        v-else-if="quizDataStore.quizMode === 'standard' && quizDataStore.currentQuestion"
         :question="quizDataStore.currentQuestion"
         :question-number="quizDataStore.currentQuestionIndex + 1"
         :total-questions="quizDataStore.totalQuestions"
@@ -68,22 +83,61 @@
           </button>
         </div>
       </div>
+
+      <!-- Warning Modal -->
+      <AppModal v-model="showWarning" title="Cảnh báo thời gian">
+        <div class="quiz-view__warning">
+          <p>Còn {{ warningMinutes }} phút!</p>
+          <AppButton variant="primary" @click="showWarning = false">
+            Tiếp tục
+          </AppButton>
+        </div>
+      </AppModal>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQuizDataStore } from '../stores/quizData'
 import QuestionCard from '../components/quiz/QuestionCard.vue'
+import PassageView from '../components/quiz/PassageView.vue'
 import QuizProgress from '../components/quiz/QuizProgress.vue'
+import QuizTimer from '../components/quiz/QuizTimer.vue'
 import AppButton from '../components/common/AppButton.vue'
+import AppModal from '../components/common/AppModal.vue'
 
 const router = useRouter()
 const quizDataStore = useQuizDataStore()
 
+const showWarning = ref(false)
+const warningMinutes = ref(5)
+
+// TOEIC mode computed properties
+const currentPassage = computed(() => {
+  if (quizDataStore.quizMode === 'toeic-reading' && quizDataStore.passages.length > 0) {
+    return quizDataStore.passages[quizDataStore.currentPassageIndex]
+  }
+  return null
+})
+
+const currentPassageAnswers = computed(() => {
+  return quizDataStore.passageAnswers[quizDataStore.currentPassageIndex] || {}
+})
+
+// Standard mode handlers
 const handleAnswerSelected = (answerIndex) => {
   quizDataStore.answerQuestion(quizDataStore.currentQuestionIndex, answerIndex)
+}
+
+// TOEIC mode handlers
+const handlePassageAnswer = (questionIndex, answerIndex) => {
+  if (!quizDataStore.passageAnswers[quizDataStore.currentPassageIndex]) {
+    quizDataStore.passageAnswers[quizDataStore.currentPassageIndex] = {}
+  }
+  quizDataStore.passageAnswers[quizDataStore.currentPassageIndex][questionIndex] = answerIndex
+  quizDataStore.saveProgress()
 }
 
 const handleNext = () => {
@@ -102,8 +156,19 @@ const handleGoToQuestion = (index) => {
 }
 
 const handleFinish = () => {
+  quizDataStore.stopTimer()
   quizDataStore.completeQuiz()
   router.push({ name: 'results' })
+}
+
+const handleTimeout = () => {
+  // Auto-submit khi hết giờ
+  handleFinish()
+}
+
+const handleWarning = (minutes) => {
+  warningMinutes.value = minutes
+  showWarning.value = true
 }
 </script>
 
@@ -115,7 +180,27 @@ const handleFinish = () => {
 }
 
 .quiz-view__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
   margin-bottom: var(--spacing-8);
+  flex-wrap: wrap;
+}
+
+.quiz-view__warning {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4);
+}
+
+.quiz-view__warning p {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-warning);
 }
 
 .quiz-view__navigation {
